@@ -1,131 +1,91 @@
-# 📱 Smart Auto Apology Messenger
+# Smart Auto Apology Messenger
 
-A React Native Expo app that automatically sends contextual apology messages when you miss phone calls.
+A React Native (Expo) prototype that prepares an apology message when you miss a phone call. Time-based rules decide which message template is used, and the message is personalized with the caller's name and the current time.
 
-## ✨ Features
+## Features
 
-- ⏰ **Time-Based Rules** - Create rules that trigger based on time of day and day of week
-- 👤 **Contact Overrides** - Set specific rules for individual contacts
-- 📝 **Dynamic Templates** - Use placeholders like `{{contact_name}}` and `{{time}}`
-- 💬 **WhatsApp Integration** - Send messages via WhatsApp (demo mode)
-- 📊 **Event History** - Track all missed calls and sent messages
-- ⚙️ **Easy Settings** - Configure auto-send and default messages
+- **Time-based rules**: each rule has a start and end time (`HH:MM`), optional days of the week, a priority (1-10) and a message template. Ranges that cross midnight (for example `23:00-02:00`) are supported.
+- **Rule management**: create, edit, enable/disable and delete rules, with input validation for time formats and empty templates.
+- **Rule engine**: picks the enabled rule that matches the current day and time with the highest priority, and falls back to a default message when no rule matches. Per-contact override rules (keyed by phone number) are supported by the engine and checked first.
+- **Message templates** with placeholders:
+  - `{{contact_name}}`: the caller's name, or the phone number if no name is known
+  - `{{time}}`: the current time
+- **Missed call simulation**: enter a phone number and name on the home screen to preview the message that would be sent, then "send" it.
+- **Event history**: the home screen lists recent missed-call and manual-send events (the last 50 are kept).
+- **Settings**: toggle automatic sending and edit the default fallback message.
+- **WhatsApp service**: builds a `whatsapp://send` link with the pre-filled message and falls back to `wa.me` when the app is not installed.
 
-## 🚀 Quick Start
+## Prototype Limitations
+
+- Call detection is a stub: missed calls are simulated from the home screen.
+- Sending is simulated in the current screens (the message is logged to the console); the WhatsApp link helper is available in `services/whatsappService.js`.
+- Data is kept in memory and is reset when the app restarts. AsyncStorage is listed as a dependency but not used yet.
+- There is no screen yet for editing per-contact overrides.
+
+## Tech Stack
+
+- React Native with Expo
+- React Navigation (native stack)
+- JavaScript
+- Node's `assert` module for the rule engine tests
+
+## Project Structure
+
+```
+App.js                       # Navigation stack (Home, Settings, Rules, AddRule)
+screens/
+├── HomeScreen.js            # Dashboard, call simulation, event history
+├── RulesScreen.js           # List, toggle and delete rules
+├── AddRuleScreen.js         # Create or edit a rule
+└── SettingsScreen.js        # Auto-send and default message
+components/
+├── RuleItem.js
+├── TimeRangePicker.js
+└── MessagePreviewModal.js
+services/
+├── ruleEngine.js            # Rule matching and template rendering
+├── storageService.js        # In-memory storage
+├── callDetector.js          # Event emitter for (simulated) missed calls
+└── whatsappService.js       # WhatsApp link and simulated send
+hooks/
+└── useRules.js              # Rule state management
+tests/
+├── ruleEngine.test.js
+└── run-tests.js
+```
+
+## Getting Started
 
 ### Prerequisites
-- Node.js (v20+)
-- npm or yarn
-- Expo Go app on your phone (optional)
 
-### Installation
+- Node.js and npm
+- Expo Go on a phone, or an Android emulator / iOS simulator (optional)
 
-1. **Install dependencies**:
-   ```powershell
-   npm install
-   ```
+### Install and run
 
-2. **Start the development server**:
-   ```powershell
-   npm start
-   ```
+```bash
+npm install
+npm start
+```
 
-3. **Run the app**:
-   - Press `w` for web
-   - Scan QR code with Expo Go for mobile
-   - Press `a` for Android emulator
-   - Press `i` for iOS simulator
+Then press `w` for the web version, `a` for Android, `i` for iOS, or scan the QR code with Expo Go. You can also use `npm run android`, `npm run ios` or `npm run web`.
 
-## 📖 Usage
+Note: `app.json` references icon and splash images in an `assets/` folder that is not included in the repository; add your own images or remove those entries if Expo reports missing files.
 
-### Creating a Rule
+### Run the tests
 
-1. Go to **Manage Rules** from home screen
-2. Tap the **+** button
-3. Set time range (e.g., 09:00 - 17:00)
-4. Select days (optional - leave empty for all days)
-5. Set priority (1-10, higher = more important)
-6. Enter message template with placeholders
-7. Save the rule
-
-### Example Rule
-
-**Weekday Work Hours**:
-- Time: 09:00 - 17:00
-- Days: Mon, Tue, Wed, Thu, Fri
-- Priority: 8
-- Message: "Sorry I missed your call {{contact_name}}! I'm at work until {{time}}. I'll call you back soon!"
-
-### Testing
-
-Use the **Simulate Missed Call** feature on the home screen to test your rules without actual phone calls.
-
-## 🧪 Running Tests
-
-```powershell
+```bash
 npm test
 ```
 
-## 📁 Project Structure
+## Usage
 
-```
-smart_apologyApp/
-├── App.js                      # Main app with navigation
-├── package.json                # Dependencies
-├── app.json                    # Expo configuration
-├── screens/                    # App screens
-│   ├── HomeScreen.js           # Dashboard
-│   ├── SettingsScreen.js       # Settings
-│   ├── RulesScreen.js          # Rules list
-│   └── AddRuleScreen.js        # Add/edit rule
-├── components/                 # Reusable components
-│   ├── RuleItem.js             # Rule display
-│   ├── TimeRangePicker.js      # Time selector
-│   └── MessagePreviewModal.js  # Message preview
-├── services/                   # Business logic
-│   ├── ruleEngine.js           # Rule matching
-│   ├── storageService.js       # Data persistence
-│   ├── callDetector.js         # Call detection
-│   └── whatsappService.js      # Messaging
-├── hooks/                      # Custom React hooks
-│   └── useRules.js             # Rule management
-└── tests/                      # Test suite
-    ├── ruleEngine.test.js      # Unit tests
-    └── run-tests.js            # Test runner
-```
+1. Open **Manage Rules** from the home screen and tap **+** to add a rule.
+2. Set the time range, select days (leave empty for every day), choose a priority and write a template, for example:
 
-## 🔧 Configuration
+   ```
+   Sorry I missed your call {{contact_name}}! I'm at work until {{time}}. I'll call you back soon!
+   ```
 
-### Settings Screen
-
-- **Auto-Send**: Enable/disable automatic message sending
-- **Default Message**: Fallback message when no rules match
-
-### Message Placeholders
-
-- `{{contact_name}}` - Replaced with contact's name or phone number
-- `{{time}}` - Replaced with current time
-
-## 📝 Notes
-
-- This is a **demo version** with simulated messaging
-- Real call detection requires native modules (not included)
-- WhatsApp integration opens WhatsApp app with pre-filled message
-- All data is stored in memory (will reset on app restart)
-
-## 🎯 Next Steps
-
-To make this production-ready:
-1. Implement real call detection using native modules
-2. Add AsyncStorage for persistent data storage
-3. Add user authentication
-4. Implement actual WhatsApp API integration
-5. Add more messaging platforms (SMS, Telegram, etc.)
-
-## 📄 License
-
-Private/Proprietary
-
-## 👤 Version
-
-v0.1.0 - Demo/Prototype
+3. Back on the home screen, enter a test phone number and name and simulate a missed call to preview the resulting message.
+4. Use **Settings** to turn auto-send on or off and change the default message.
